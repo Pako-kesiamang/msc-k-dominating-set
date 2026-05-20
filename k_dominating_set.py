@@ -43,12 +43,21 @@ def graph_stats(graph):
     n        = graph.number_of_nodes()
     m        = graph.number_of_edges()
     density  = nx.density(graph)
-    avg_deg  = sum(dict(graph.degree()).values()) / n
+    degrees  = list(dict(graph.degree()).values())
+    avg_deg  = sum(degrees) / n
+    max_deg  = max(degrees)
     if nx.is_connected(graph):
         diameter = nx.diameter(graph)
     else:
         diameter = float('inf')
-    return n, m, density, avg_deg, diameter
+    return n, m, density, avg_deg, max_deg, diameter
+
+
+def fink_jacobson_bound(graph, k):
+    """Theorem 2(i), Fink and Jacobson:  gamma_k(G) >= k*n / (k + Delta)."""
+    n       = graph.number_of_nodes()
+    max_deg = max(dict(graph.degree()).values())
+    return k * n / (k + max_deg)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -130,51 +139,77 @@ def algorithm3(graph, k, p1):
 # Simulation
 # ──────────────────────────────────────────────────────────────────────────────
 
+NUM_RUNS = 10        # each setting is run this many times and averaged
+K_VALUES = [1, 2, 4]  # domination parameters to test
+
+
 def run_simulation(graph, graph_name):
-    k_values  = [1, 2, 4, 8]
+    k_values  = K_VALUES
     p1_values = [round(x * 0.1, 1) for x in range(1, 10)]
 
-    # Per-algorithm time per k
+    # Per-algorithm average time per single run, per k
     times = {'Alg1': {k: 0.0 for k in k_values},
              'Alg2': {k: 0.0 for k in k_values},
              'Alg3': {k: 0.0 for k in k_values}}
 
-    fig, axes = plt.subplots(1, 4, figsize=(20, 5))
-    fig.suptitle(f'p1 Sweep — {graph_name}', fontsize=14)
+    fig, axes = plt.subplots(1, len(k_values), figsize=(6 * len(k_values), 5))
+    fig.suptitle(f'p1 Sweep — {graph_name}  (averaged over {NUM_RUNS} runs)', fontsize=14)
 
     for ax, k in zip(axes, k_values):
         sizes_alg1, sizes_alg2, sizes_alg3 = [], [], []
 
         print(f'\n{"="*55}')
-        print(f'  {graph_name}  |  k={k}')
+        print(f'  {graph_name}  |  k={k}   (average of {NUM_RUNS} runs)')
         print(f'{"="*55}')
         print(f'  {"p1":<6} {"Alg1 |D|":<12} {"Alg2 |D|":<12} {"Alg3 |D|":<12}')
         print(f'  {"-"*42}')
 
-        # Algorithm 1 does not depend on p1 — run once
-        start = time.time()
-        D1, p = algorithm1(graph, k)
-        times['Alg1'][k] += time.time() - start
-        alg1_size = len(D1)
+        # Algorithm 1 does not depend on p1 — run NUM_RUNS times, average
+        total_size, total_time = 0, 0.0
+        for _ in range(NUM_RUNS):
+            start = time.time()
+            D1, p = algorithm1(graph, k)
+            total_time += time.time() - start
+            total_size += len(D1)
+        alg1_avg = total_size / NUM_RUNS
+        times['Alg1'][k] = total_time / NUM_RUNS
 
+        sum_t2, sum_t3, calls = 0.0, 0.0, 0
         for p1 in p1_values:
-            start = time.time()
-            D2, _, _ = algorithm2(graph, k, p1)
-            times['Alg2'][k] += time.time() - start
+            tot2, tot3 = 0, 0
+            for _ in range(NUM_RUNS):
+                start = time.time()
+                D2, _, _ = algorithm2(graph, k, p1)
+                sum_t2 += time.time() - start
 
-            start = time.time()
-            D3, _, _ = algorithm3(graph, k, p1)
-            times['Alg3'][k] += time.time() - start
+                start = time.time()
+                D3, _, _ = algorithm3(graph, k, p1)
+                sum_t3 += time.time() - start
 
-            sizes_alg1.append(alg1_size)
-            sizes_alg2.append(len(D2))
-            sizes_alg3.append(len(D3))
+                tot2 += len(D2)
+                tot3 += len(D3)
+                calls += 1
 
-            print(f'  {p1:<6} {alg1_size:<12} {len(D2):<12} {len(D3):<12}')
+            avg2 = tot2 / NUM_RUNS
+            avg3 = tot3 / NUM_RUNS
+
+            sizes_alg1.append(alg1_avg)
+            sizes_alg2.append(avg2)
+            sizes_alg3.append(avg3)
+
+            print(f'  {p1:<6} {alg1_avg:<12.2f} {avg2:<12.2f} {avg3:<12.2f}')
+
+        times['Alg2'][k] = sum_t2 / calls
+        times['Alg3'][k] = sum_t3 / calls
+
+        # Fink-Jacobson lower bound, Theorem 2(i):  gamma_k(G) >= k*n/(k+Delta)
+        fj = fink_jacobson_bound(graph, k)
 
         ax.plot(p1_values, sizes_alg1, 'o--', label='Alg 1', color='steelblue')
         ax.plot(p1_values, sizes_alg2, 's-',  label='Alg 2', color='darkorange')
         ax.plot(p1_values, sizes_alg3, '^-',  label='Alg 3', color='green')
+        ax.axhline(fj, color='red', linestyle=':', linewidth=2,
+                   label=f'F-J bound = {fj:.1f}')
         ax.set_title(f'k={k}')
         ax.set_xlabel('p1')
         ax.set_ylabel('|D|')
@@ -190,11 +225,11 @@ def run_simulation(graph, graph_name):
 
 
 def print_timing_table(times, graph_name):
-    k_values = [1, 2, 4, 8]
+    k_values = K_VALUES
     print(f'\n{"="*70}')
-    print(f'  Timing Table — {graph_name}  (seconds)')
+    print(f'  Timing Table — {graph_name}  (average seconds per run)')
     print(f'{"="*70}')
-    header = f'  {"Algorithm":<38} ' + ' '.join(f'{"k="+str(k):>8}' for k in k_values) + f' {"Total":>10}'
+    header = f'  {"Algorithm":<38} ' + ' '.join(f'{"k="+str(k):>8}' for k in k_values) + f' {"Mean":>10}'
     print(header)
     print(f'  {"-"*66}')
     labels = {'Alg1': 'Algorithm 1 — Standard Randomized',
@@ -202,19 +237,20 @@ def print_timing_table(times, graph_name):
               'Alg3': 'Algorithm 3 — Two-Stage Sequential'}
     for alg in ['Alg1', 'Alg2', 'Alg3']:
         row_vals = [times[alg][k] for k in k_values]
-        total = sum(row_vals)
-        row = f'  {labels[alg]:<38} ' + ' '.join(f'{v:>8.5f}' for v in row_vals) + f' {total:>10.5f}'
+        mean = sum(row_vals) / len(row_vals)
+        row = f'  {labels[alg]:<38} ' + ' '.join(f'{v:>8.5f}' for v in row_vals) + f' {mean:>10.5f}'
         print(row)
     print(f'{"="*70}')
 
 
 def print_graph_info(name, stats):
-    n, m, density, avg_deg, diameter = stats
+    n, m, density, avg_deg, max_deg, diameter = stats
     print(f'\n  {name}')
     print(f'    Nodes      : {n}')
     print(f'    Edges      : {m}')
     print(f'    Density    : {density:.4f}')
     print(f'    Avg degree : {avg_deg:.2f}')
+    print(f'    Max degree : {max_deg}')
     print(f'    Diameter   : {diameter}')
 
 
@@ -224,26 +260,37 @@ def print_graph_info(name, stats):
 
 if __name__ == "__main__":
 
-    G_er     = make_connected_erdos_renyi(50, 0.25, seed=42)
+    # Erdos-Renyi at different edge probabilities (controls density)
+    er_densities = [0.2, 0.4, 0.6]
+    er_graphs    = [(make_connected_erdos_renyi(50, p, seed=42),
+                     f'Erdos-Renyi (p={p})')
+                    for p in er_densities]
     G_planar = nx.convert_node_labels_to_integers(nx.grid_2d_graph(8, 8))
 
     # ── Graph info ────────────────────────────────────────────────────────────
     print(f'\n{"="*55}')
     print('  Graph structure')
     print(f'{"="*55}')
-    print_graph_info('Erdos-Renyi (connected)', graph_stats(G_er))
-    print_graph_info('Planar (Grid 8x8)',       graph_stats(G_planar))
+    for G, name in er_graphs:
+        print_graph_info(name, graph_stats(G))
+    print_graph_info('Planar (Grid 8x8)', graph_stats(G_planar))
 
-    # ── Show Erdos-Renyi once (just to confirm connectivity) ──────────────────
-    pos = nx.spring_layout(G_er, seed=42)
-    nx.draw(G_er, pos, node_color='lightblue', with_labels=True, node_size=300, font_size=8)
-    plt.title(f'Erdos-Renyi (connected={nx.is_connected(G_er)})')
+    # ── Show the Erdos-Renyi graphs once (just to confirm connectivity) ───────
+    fig, axes = plt.subplots(1, len(er_graphs), figsize=(6 * len(er_graphs), 6))
+    fig.suptitle('Erdos-Renyi graphs at different densities', fontsize=14)
+    for ax, (G, name) in zip(axes, er_graphs):
+        pos = nx.spring_layout(G, seed=42)
+        nx.draw(G, pos, ax=ax, node_color='lightblue', with_labels=True,
+                node_size=200, font_size=6)
+        ax.set_title(f'{name}  connected={nx.is_connected(G)}')
+    plt.tight_layout()
     plt.show()
 
     # ── Simulations ───────────────────────────────────────────────────────────
-    times_er     = run_simulation(G_er,     'Erdos-Renyi (connected)')
+    er_times = [(run_simulation(G, name), name) for G, name in er_graphs]
     times_planar = run_simulation(G_planar, 'Planar (Grid 8x8)')
 
     # ── Timing tables ─────────────────────────────────────────────────────────
-    print_timing_table(times_er,     'Erdos-Renyi (connected)')
+    for times, name in er_times:
+        print_timing_table(times, name)
     print_timing_table(times_planar, 'Planar (Grid 8x8)')
