@@ -10,3 +10,9 @@ env/
 .DS_Store
 Thumbs.db
 *.png
+
+# Large raw simulation outputs — regenerate by running main_simulation.py
+csv_outputs/raw_simulation_results.csv
+csv_outputs/graph_edges.csv
+csv_outputs/graph_nodes.csv
+
