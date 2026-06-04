@@ -11,6 +11,10 @@ env/
 Thumbs.db
 *.png
 
+# Keep result figures from the experiment output folders
+!benchmark_visual_outputs/*.png
+!variance_experiment_outputs/*.png
+
 # Large raw simulation outputs — regenerate by running main_simulation.py
 csv_outputs/raw_simulation_results.csv
 csv_outputs/graph_edges.csv
