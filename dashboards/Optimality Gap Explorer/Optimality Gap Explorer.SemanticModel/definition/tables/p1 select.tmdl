@@ -1,0 +1,18 @@
+/// Disconnected slicer for p1.
+table 'p1 select'
+	lineageTag: f1b5360d-6567-46f0-b163-54dd82551e85
+
+	column 'p1 key'
+		lineageTag: 535b42f3-51c7-44a8-a214-8edd6cae5c7b
+		isNameInferred
+		sourceColumn: [p1 key]
+
+	column p₁
+		lineageTag: 534a0943-1331-413b-86ab-96c10a799ab9
+		isNameInferred
+		sourceColumn: [p₁]
+
+	partition 'p1 select' = calculated
+		mode: import
+		source = SELECTCOLUMNS(GENERATESERIES(1, 9, 1), "p1 key", [Value], "p₁", [Value] / 10)
+

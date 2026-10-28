@@ -1,6 +1,4 @@
-from pathlib import Path
-
-code = r'''import math
+import math
 import csv
 import os
 import time
@@ -10,18 +8,22 @@ from collections import defaultdict
 import networkx as nx
 import matplotlib.pyplot as plt
 
+from ilp_kdominating import kdominating_set as ilp_kdominating_set  # exact optimal (ILP)
+
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Experiment configuration
 # ──────────────────────────────────────────────────────────────────────────────
 
-MASTER_SEED = 20260601
+MASTER_SEED = 50
 
 # Number of randomized algorithm runs per graph, per k, per p1
-NUM_RUNS = 100
+NUM_RUNS = 1
 
-# Generate many ER graphs for each density/parameter setting
-NUM_ER_GRAPHS_PER_PARAM = 100
+# Generate this many DIFFERENT random ER graphs for each density/parameter setting.
+# Each graph gets its own reproducible seed (saved to graph_catalog.csv), so any
+# specific graph can be regenerated and inspected later via regenerate_graph.py.
+NUM_ER_GRAPHS_PER_PARAM = 50
 
 # k values to test
 K_VALUES = [1, 2, 4]
@@ -30,7 +32,7 @@ K_VALUES = [1, 2, 4]
 P1_VALUES = [round(x * 0.1, 1) for x in range(1, 10)]
 
 # ER benchmark parameters
-ER_N_VALUES = [100]
+ER_N_VALUES = [50]
 ER_DENSITIES = [0.1, 0.3, 0.5, 0.8]
 
 # Planar grid benchmark parameters
@@ -344,6 +346,7 @@ TIMING_RESULTS_CSV = os.path.join(OUTPUT_DIR, 'timing_results.csv')
 GRAPH_STRUCTURE_CSV = os.path.join(OUTPUT_DIR, 'graph_structure.csv')
 GRAPH_NODES_CSV = os.path.join(OUTPUT_DIR, 'graph_nodes.csv')
 GRAPH_EDGES_CSV = os.path.join(OUTPUT_DIR, 'graph_edges.csv')
+GRAPH_CATALOG_CSV = os.path.join(OUTPUT_DIR, 'graph_catalog.csv')
 
 CSV_FILES = [
     RAW_RESULTS_CSV,
@@ -353,6 +356,7 @@ CSV_FILES = [
     GRAPH_STRUCTURE_CSV,
     GRAPH_NODES_CSV,
     GRAPH_EDGES_CSV,
+    GRAPH_CATALOG_CSV,
 ]
 
 META_FIELDNAMES = [
@@ -407,6 +411,7 @@ SUMMARY_FIELDNAMES = [
     'alg1_avg_D_size',
     'alg2_avg_D_size',
     'alg3_avg_D_size',
+    'ilp_D_size',
     'fink_jacobson_bound',
 ]
 
@@ -427,6 +432,8 @@ GROUPED_SUMMARY_FIELDNAMES = [
     'alg2_std_D_size',
     'alg3_mean_D_size',
     'alg3_std_D_size',
+    'ilp_mean_D_size',
+    'ilp_std_D_size',
     'fink_jacobson_bound_mean',
     'density_mean',
     'avg_degree_mean',
@@ -465,6 +472,27 @@ GRAPH_EDGES_FIELDNAMES = [
     *GRAPH_METRIC_FIELDNAMES,
     'u',
     'v',
+]
+
+# Lightweight reproducibility index: just what is needed to regenerate &
+# identify each graph (one row per graph).
+GRAPH_CATALOG_FIELDNAMES = [
+    'graph_id',
+    'graph_family',
+    'graph_model',
+    'parameter_group',
+    'n_parameter',
+    'p_edge',
+    'grid_rows',
+    'grid_cols',
+    'instance_index',
+    'graph_seed',
+    'generation_parameters',
+    'nodes',
+    'edges',
+    'density',
+    'avg_degree',
+    'degree_variance',
 ]
 
 
@@ -519,11 +547,41 @@ def save_graph_dataset_csv(graph_records):
         append_rows_to_csv(GRAPH_EDGES_CSV, edge_rows, GRAPH_EDGES_FIELDNAMES)
 
 
+def save_graph_catalog_csv(graph_records):
+    """
+    Write a small reproducibility index: one row per graph with the seed and
+    parameters needed to regenerate and identify it later.
+    """
+    rows = []
+    for record in graph_records:
+        metrics = graph_metrics_dict(record['graph'])
+        rows.append({
+            'graph_id': record['graph_id'],
+            'graph_family': record['graph_family'],
+            'graph_model': record['graph_model'],
+            'parameter_group': record['parameter_group'],
+            'n_parameter': record['n_parameter'],
+            'p_edge': record['p_edge'],
+            'grid_rows': record['grid_rows'],
+            'grid_cols': record['grid_cols'],
+            'instance_index': record['instance_index'],
+            'graph_seed': record['graph_seed'],
+            'generation_parameters': record['generation_parameters'],
+            'nodes': metrics['nodes'],
+            'edges': metrics['edges'],
+            'density': metrics['density'],
+            'avg_degree': metrics['avg_degree'],
+            'degree_variance': metrics['degree_variance'],
+        })
+    append_rows_to_csv(GRAPH_CATALOG_CSV, rows, GRAPH_CATALOG_FIELDNAMES)
+
+
 def save_timing_csv(times, record):
     labels = {
         'Alg1': 'Algorithm 1 - Standard Randomized',
         'Alg2': 'Algorithm 2 - Two-Stage Static',
         'Alg3': 'Algorithm 3 - Two-Stage Sequential',
+        'ILP':  'ILP - Exact Optimum',
     }
 
     graph = record['graph']
@@ -531,7 +589,7 @@ def save_timing_csv(times, record):
     metrics = graph_metrics_dict(graph)
 
     rows = []
-    for alg in ['Alg1', 'Alg2', 'Alg3']:
+    for alg in ['Alg1', 'Alg2', 'Alg3', 'ILP']:
         for k in K_VALUES:
             rows.append({
                 **meta,
@@ -613,6 +671,9 @@ def save_grouped_summary_csv(summary_rows):
             'alg3_mean_D_size': mean_value([row['alg3_avg_D_size'] for row in rows]),
             'alg3_std_D_size': std_value([row['alg3_avg_D_size'] for row in rows]),
 
+            'ilp_mean_D_size': mean_value([row['ilp_D_size'] for row in rows]),
+            'ilp_std_D_size': std_value([row['ilp_D_size'] for row in rows]),
+
             'fink_jacobson_bound_mean': mean_value([row['fink_jacobson_bound'] for row in rows]),
 
             'density_mean': mean_value([row['density'] for row in rows]),
@@ -650,6 +711,7 @@ def run_simulation(record):
         'Alg1': {k: 0.0 for k in K_VALUES},
         'Alg2': {k: 0.0 for k in K_VALUES},
         'Alg3': {k: 0.0 for k in K_VALUES},
+        'ILP':  {k: 0.0 for k in K_VALUES},
     }
 
     if PLOT_INDIVIDUAL_SIMULATION_CURVES:
@@ -702,6 +764,31 @@ def run_simulation(record):
         alg1_avg = total_size / NUM_RUNS
         times['Alg1'][k] = total_time / NUM_RUNS
         fj = fink_jacobson_bound(graph, k)
+
+        # ILP: exact minimum k-dominating set (deterministic — one solve, no p1)
+        start = time.time()
+        D_ilp = ilp_kdominating_set(graph, k)
+        ilp_elapsed = time.time() - start
+        ilp_size = len(D_ilp)
+        times['ILP'][k] = ilp_elapsed
+
+        raw_rows.append({
+            **meta,
+            **graph_metrics,
+            'k': k,
+            'p1': '',
+            'algorithm': 'ILP',
+            'run': 1,
+            'run_seed': '',
+            'p': '',
+            'p2': '',
+            'D_size': ilp_size,
+            'run_time_seconds': ilp_elapsed,
+            'is_k_dominating': is_k_dominating(graph, D_ilp, k),
+            'D_nodes': nodes_to_string(D_ilp),
+        })
+
+        print(f'  ILP (exact optimum): |D| = {ilp_size}')
 
         sum_t2, sum_t3, calls = 0.0, 0.0, 0
 
@@ -778,6 +865,7 @@ def run_simulation(record):
                 'alg1_avg_D_size': alg1_avg,
                 'alg2_avg_D_size': avg2,
                 'alg3_avg_D_size': avg3,
+                'ilp_D_size': ilp_size,
                 'fink_jacobson_bound': fj,
             }
             summary_rows.append(summary_row)
@@ -815,6 +903,7 @@ def print_timing_table(times, graph_id):
         'Alg1': 'Algorithm 1 - Standard Randomized',
         'Alg2': 'Algorithm 2 - Two-Stage Static',
         'Alg3': 'Algorithm 3 - Two-Stage Sequential',
+        'ILP':  'ILP - Exact Optimum',
     }
 
     print(f'\n{"="*80}')
@@ -829,7 +918,7 @@ def print_timing_table(times, graph_id):
     print(header)
     print(f'  {"-"*76}')
 
-    for alg in ['Alg1', 'Alg2', 'Alg3']:
+    for alg in ['Alg1', 'Alg2', 'Alg3', 'ILP']:
         vals = [times[alg][k] for k in K_VALUES]
         mean = sum(vals) / len(vals)
         print(
@@ -881,6 +970,8 @@ if __name__ == "__main__":
         print_graph_info(record)
 
     save_graph_dataset_csv(graph_records)
+    save_graph_catalog_csv(graph_records)
+    print(f'  Graph catalog (seeds) saved to: {GRAPH_CATALOG_CSV}')
 
     if PLOT_ER_GRAPH_IMAGES:
         er_examples = [r for r in graph_records if r['graph_family'] == 'Erdos-Renyi'][:4]
@@ -920,8 +1011,3 @@ if __name__ == "__main__":
 
     print(f'\nCSV files saved in: {OUTPUT_DIR}')
     print(f'Grouped benchmark summary saved to: {GROUPED_SUMMARY_RESULTS_CSV}')
-'''
-
-output_path = Path("/mnt/data/k_domination_benchmark_updated.py")
-output_path.write_text(code, encoding="utf-8")
-print(f"Saved updated benchmark code to {output_path}")

@@ -1,0 +1,13 @@
+/// Disconnected slicer for k (drives the summary and the chart unless k is on the x-axis).
+table 'k select'
+	lineageTag: 85c8f167-18db-4c78-ae2d-a84f0af76ffe
+
+	column k
+		lineageTag: 2dae6c4b-2b71-44e7-8630-e6ed73648b35
+		isNameInferred
+		sourceColumn: [k]
+
+	partition 'k select' = calculated
+		mode: import
+		source = SELECTCOLUMNS(GENERATESERIES(1, 4, 1), "k", [Value])
+

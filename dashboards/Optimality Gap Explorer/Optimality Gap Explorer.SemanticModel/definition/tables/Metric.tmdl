@@ -1,0 +1,18 @@
+/// y-axis metric switch.
+table Metric
+	lineageTag: 3d956376-21e1-4ba0-b9ce-f2b0f3443313
+
+	column Metric
+		lineageTag: f90bbe14-f430-49ca-8a4c-30b99e12a597
+		isNameInferred
+		sourceColumn: [Metric]
+
+	column 'Metric order'
+		lineageTag: 1fff9297-3cde-405b-a48d-caad6c78128a
+		isNameInferred
+		sourceColumn: [Metric order]
+
+	partition Metric = calculated
+		mode: import
+		source = DATATABLE("Metric", STRING, "Metric order", INTEGER, {{"Gap to optimum", 1}, {"Set size |D|", 2}})
+

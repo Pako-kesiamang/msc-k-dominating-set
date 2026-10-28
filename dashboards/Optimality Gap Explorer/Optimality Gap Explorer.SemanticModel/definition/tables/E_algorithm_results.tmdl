@@ -1,0 +1,249 @@
+table E_algorithm_results
+	lineageTag: 6832669e-a138-402c-89bc-88ee641db6d0
+
+	column graph_id
+		dataType: string
+		lineageTag: 7f5c8500-75d0-426b-84a3-3d16ef736657
+		summarizeBy: none
+		sourceColumn: graph_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column model
+		dataType: string
+		lineageTag: ebb1df41-c273-4458-b092-bac1a697976c
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column tag
+		dataType: string
+		lineageTag: 89c4f30c-30d1-4abd-998b-a2563ccacfa3
+		summarizeBy: none
+		sourceColumn: tag
+
+		annotation SummarizationSetBy = Automatic
+
+	column nodes
+		dataType: int64
+		formatString: 0
+		lineageTag: 4ce7ffd7-c7f9-4299-a6d7-12a32e9881f0
+		summarizeBy: sum
+		sourceColumn: nodes
+
+		annotation SummarizationSetBy = Automatic
+
+	column edges
+		dataType: int64
+		formatString: 0
+		lineageTag: 40b76966-8bc5-4dae-878e-a088ded66623
+		summarizeBy: sum
+		sourceColumn: edges
+
+		annotation SummarizationSetBy = Automatic
+
+	column density
+		dataType: string
+		lineageTag: e3cf265d-54bf-438d-bfdd-29fc62c6c6d2
+		summarizeBy: none
+		sourceColumn: density
+
+		annotation SummarizationSetBy = Automatic
+
+	column average_degree
+		dataType: string
+		lineageTag: 32b298e1-734f-461b-a140-cf1b6ea156a4
+		summarizeBy: none
+		sourceColumn: average_degree
+
+		annotation SummarizationSetBy = Automatic
+
+	column minimum_degree
+		dataType: int64
+		formatString: 0
+		lineageTag: 7f645a57-be55-4635-b0e9-77d148c28ed9
+		summarizeBy: sum
+		sourceColumn: minimum_degree
+
+		annotation SummarizationSetBy = Automatic
+
+	column maximum_degree
+		dataType: int64
+		formatString: 0
+		lineageTag: b99d9451-1419-49bc-a594-f3d9843531be
+		summarizeBy: sum
+		sourceColumn: maximum_degree
+
+		annotation SummarizationSetBy = Automatic
+
+	column degree_std
+		dataType: string
+		lineageTag: e6eec862-3abf-421f-b42f-1b1279527eea
+		summarizeBy: none
+		sourceColumn: degree_std
+
+		annotation SummarizationSetBy = Automatic
+
+	column degree_variance
+		dataType: string
+		lineageTag: 3ac41cc7-f254-492e-b07b-b6c2e3ad9099
+		summarizeBy: none
+		sourceColumn: degree_variance
+
+		annotation SummarizationSetBy = Automatic
+
+	column clustering_coefficient
+		dataType: string
+		lineageTag: 7679dd34-8fbe-45ab-95fe-c9d8fb52fcf6
+		summarizeBy: none
+		sourceColumn: clustering_coefficient
+
+		annotation SummarizationSetBy = Automatic
+
+	column diameter
+		dataType: int64
+		formatString: 0
+		lineageTag: 68952e4f-47c7-4236-a518-1510aca565e6
+		summarizeBy: sum
+		sourceColumn: diameter
+
+		annotation SummarizationSetBy = Automatic
+
+	column connected
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 50a23e5d-7864-4348-a434-91155e8af437
+		summarizeBy: none
+		sourceColumn: connected
+
+		annotation SummarizationSetBy = Automatic
+
+	column p_edge
+		dataType: string
+		lineageTag: 3b06dbd0-75c2-461f-860a-b7a14cf13807
+		summarizeBy: none
+		sourceColumn: p_edge
+
+		annotation SummarizationSetBy = Automatic
+
+	column k
+		dataType: int64
+		formatString: 0
+		lineageTag: c363f014-fc72-4892-a7d4-64d193eee031
+		summarizeBy: sum
+		sourceColumn: k
+
+		annotation SummarizationSetBy = Automatic
+
+	column p1
+		dataType: string
+		lineageTag: b7a9c0df-1f52-482c-8253-2f1044828f1b
+		summarizeBy: none
+		sourceColumn: p1
+
+		annotation SummarizationSetBy = Automatic
+
+	column alg1_D_size
+		dataType: int64
+		formatString: 0
+		lineageTag: a17a32c1-c32e-4011-99fd-b23536629198
+		summarizeBy: sum
+		sourceColumn: alg1_D_size
+
+		annotation SummarizationSetBy = Automatic
+
+	column alg2_D_size
+		dataType: int64
+		formatString: 0
+		lineageTag: 22e702fd-7d8b-4c3a-b5e0-3cbb281a769e
+		summarizeBy: sum
+		sourceColumn: alg2_D_size
+
+		annotation SummarizationSetBy = Automatic
+
+	column alg3_D_size
+		dataType: int64
+		formatString: 0
+		lineageTag: 631fcce2-0823-47ae-9181-412c8c18c855
+		summarizeBy: sum
+		sourceColumn: alg3_D_size
+
+		annotation SummarizationSetBy = Automatic
+
+	column ilp_D_size
+		dataType: int64
+		formatString: 0
+		lineageTag: 16a32a7f-b1ba-4928-ae41-c213ac701277
+		summarizeBy: sum
+		sourceColumn: ilp_D_size
+
+		annotation SummarizationSetBy = Automatic
+
+	column greedy_D_size
+		dataType: int64
+		formatString: 0
+		lineageTag: a4b0d82a-22d8-489a-902b-516ce942dcb4
+		summarizeBy: sum
+		sourceColumn: greedy_D_size
+
+		annotation SummarizationSetBy = Automatic
+
+	column fink_jacobson_bound
+		dataType: string
+		lineageTag: 5c2f6e57-fb1f-420c-a097-57f6ef24e5ca
+		summarizeBy: none
+		sourceColumn: fink_jacobson_bound
+
+		annotation SummarizationSetBy = Automatic
+
+	column alg1_gap_vs_ilp
+		dataType: int64
+		formatString: 0
+		lineageTag: 4235bcc5-5115-4ef0-94ac-dda68744c5d8
+		summarizeBy: sum
+		sourceColumn: alg1_gap_vs_ilp
+
+		annotation SummarizationSetBy = Automatic
+
+	column alg2_gap_vs_ilp
+		dataType: int64
+		formatString: 0
+		lineageTag: 77b61705-13d5-4808-83b4-d8036d10cad1
+		summarizeBy: sum
+		sourceColumn: alg2_gap_vs_ilp
+
+		annotation SummarizationSetBy = Automatic
+
+	column alg3_gap_vs_ilp
+		dataType: int64
+		formatString: 0
+		lineageTag: a713fe33-407b-4dd8-ba6d-0d5d2a460d5c
+		summarizeBy: sum
+		sourceColumn: alg3_gap_vs_ilp
+
+		annotation SummarizationSetBy = Automatic
+
+	column greedy_gap_vs_ilp
+		dataType: int64
+		formatString: 0
+		lineageTag: 0672e223-d01d-4dde-98aa-89a2c5eaed87
+		summarizeBy: sum
+		sourceColumn: greedy_gap_vs_ilp
+
+		annotation SummarizationSetBy = Automatic
+
+	partition E_algorithm_results = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\User\masters-applied-maths\data\Erdos\E_algorithm_results.csv"),[Delimiter=",", Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Use First Row as Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Types = {{"graph_id", type text}, {"model", type text}, {"tag", type text}, {"nodes", Int64.Type}, {"edges", Int64.Type}, {"density", type text}, {"average_degree", type text}, {"minimum_degree", Int64.Type}, {"maximum_degree", Int64.Type}, {"degree_std", type text}, {"degree_variance", type text}, {"clustering_coefficient", type text}, {"diameter", Int64.Type}, {"connected", type logical}, {"p_edge", type text}, {"k", Int64.Type}, {"p1", type text}, {"alg1_D_size", Int64.Type}, {"alg2_D_size", Int64.Type}, {"alg3_D_size", Int64.Type}, {"ilp_D_size", Int64.Type}, {"greedy_D_size", Int64.Type}, {"fink_jacobson_bound", type text}, {"alg1_gap_vs_ilp", Int64.Type}, {"alg2_gap_vs_ilp", Int64.Type}, {"alg3_gap_vs_ilp", Int64.Type}, {"greedy_gap_vs_ilp", Int64.Type}},
+				    Present = List.Select(Types, each List.Contains(Table.ColumnNames(#"Use First Row as Headers"), _{0})),
+				    #"Change Type" = Table.TransformColumnTypes(#"Use First Row as Headers", Present)
+				in
+				    #"Change Type"
+
+	annotation PBI_ResultType = Table
+

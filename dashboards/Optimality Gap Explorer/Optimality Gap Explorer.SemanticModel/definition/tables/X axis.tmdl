@@ -1,0 +1,51 @@
+table 'X axis'
+	lineageTag: 08bee6b2-8183-41b1-a100-1925ca074ddd
+
+	column 'X axis Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e4cdbe66-9d2b-41b9-bd36-7fedc19f7f49
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+	column 'X axis Fields'
+		dataType: string
+		isHidden
+		lineageTag: 99f978ba-7032-4865-bae4-4f90e7a328e3
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'X axis Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	column 'X axis'
+		dataType: string
+		lineageTag: 4262d5af-2fe6-4174-bf2c-29376701abbd
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'X axis Order'
+
+		relatedColumnDetails
+			groupByColumn: 'X axis Fields'
+
+	partition 'X axis' = calculated
+		mode: import
+		source =
+				{
+				    ("p₁ (probability sweep)", NAMEOF('Runs'[p₁]), 0),
+				    ("k (domination level)", NAMEOF('Runs'[k]), 1),
+				    ("Density", NAMEOF('Graphs'[Density]), 2),
+				    ("Average degree", NAMEOF('Graphs'[Average degree]), 3),
+				    ("Degree variance", NAMEOF('Graphs'[Degree variance]), 4),
+				    ("Minimum degree", NAMEOF('Graphs'[Minimum degree]), 5),
+				    ("Maximum degree", NAMEOF('Graphs'[Maximum degree]), 6),
+				    ("Clustering coefficient", NAMEOF('Graphs'[Clustering coefficient]), 7),
+				    ("Diameter", NAMEOF('Graphs'[Diameter]), 8),
+				    ("Edges m", NAMEOF('Graphs'[Edges m]), 9)
+				}
+

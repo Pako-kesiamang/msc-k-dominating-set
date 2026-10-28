@@ -1,0 +1,461 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage[ruled,vlined]{algorithm2e}
+\usepackage{float}
+\usepackage[numbers]{natbib}
+\usepackage{booktabs}
+
+% Theorem environment
+\newtheorem{theorem}{Theorem}
+\newtheorem{remark}{Remark}
+
+% Algorithm formatting
+\RestyleAlgo{ruled}
+\DontPrintSemicolon
+\SetKwInput{Input}{Input}
+\SetKwInput{Output}{Output}
+\SetKw{Return}{return}
+
+\title{Algorithms for k-domination}
+\author{Pako}
+\date{May 2026}
+
+\begin{document}
+
+\maketitle
+
+% =====================================================================
+\part{Theory and Background}
+% =====================================================================
+
+\section{Introduction}
+
+
+\vspace{0.5cm}
+\section{Domination}
+In a graph $G$, a vertex $ v\in V(G)$ dominates itself and each of its neighbours. A dominating set $D$ of a graph $G$ is a set of vertices of $G$ such that each vertex not in $D$ is at least adjacent to $k$ vertices in $D$.
+% NOTE: this definition is the k-domination definition (adjacency to k vertices).
+% Ordinary domination is the special case k = 1; consider stating both explicitly.
+
+\begin{theorem}[\citeauthor{FinkJacobson1985} \cite{FinkJacobson1985}]
+  Let \( G \) be a graph of order \( n \) with maximum degree \( \Delta \) and \( m \) edges and let \( k \leq \Delta \) be a positive integer, then
+\begin{itemize}
+    \item[(i)] \( \gamma_k(G) \geq \frac{kn}{k + \Delta} \).
+    \item[(ii)] \( \gamma_k(G) \geq n-\frac{m}{k} \).
+\end{itemize}
+\label{thm2}
+
+\end{theorem}
+
+
+
+\section{Probabilistic Upper Bound}
+
+\begin{theorem}
+\label{randomized}
+Let $G$ be a graph of order $n$ with minimum degree $\delta \geq k$. Then
+\[
+\gamma_k(G)
+\leq
+\left(
+1 -
+\frac{\delta_0}
+{b_{k-1}^{1/\delta_0}(1+\delta_0)^{1+1/\delta_0}}
+\right)n,
+\]
+where
+\[
+\delta_0 = \delta - k + 1,
+\qquad
+b_{k-1} = \binom{\delta}{k-1},
+\]
+and $0 \leq k-1 \leq \delta$.
+\end{theorem}
+
+The probabilistic upper bound in Theorem~\ref{randomized} is one of the
+well-known bounds for the $k$-domination number. The proof relies on selecting
+vertices independently with a carefully chosen probability and then correcting
+vertices that are not sufficiently dominated.
+
+The original probabilistic construction is formulated in terms of the minimum
+degree $\delta(G)$. However, in graph families such as planar graphs and
+Erd\H{o}s--R\'enyi random graphs, the minimum degree may be small, even when
+the average degree is moderate. This motivates investigating average-degree
+adaptations of probabilistic constructions.
+
+\section{Average-Degree Parameters}
+
+Let $G$ be a graph of order $n = |V(G)|$. The average vertex degree of $G$ is
+defined by
+\[
+\overline{d}(G)
+=
+\frac{1}{n}
+\sum_{i=1}^{n} d_i,
+\]
+where $d_i$ denotes the degree of vertex $v_i$.
+
+Since the binomial coefficient requires an integer parameter, define
+\[
+\Delta_a
+=
+\left\lfloor \overline{d}(G) \right\rfloor.
+\]
+
+Now define
+\[
+\Delta_{a,0}
+=
+\Delta_a - k + 1,
+\qquad
+b_{k-1}
+=
+\binom{\Delta_a}{k-1}.
+\]
+
+For the standard randomized construction, define
+\[
+p
+=
+1 -
+\frac{1}
+{\sqrt[\Delta_{a,0}]
+{b_{k-1}(1+\Delta_{a,0})}}.
+\]
+
+For the modified probabilistic constructions, define
+\[
+p_1
+=
+\frac{\ln(\Delta_a)}{\Delta_a},
+\]
+and
+\[
+p_2
+=
+1 -
+\frac{1}
+{
+\left(
+b_{k-1}(1+\Delta_a)
+\right)^{\frac{1}{\Delta_{a,0}}}
+}.
+\]
+
+The parameters $p_1$ and $p_2$ are exploratory choices motivated by the
+original probabilistic construction, and are currently being investigated
+experimentally.
+
+\section{Average-Degree Heuristic Adaptation}
+
+The probabilistic upper bound is formulated using the minimum degree
+$\delta(G)$. In this work, an average-degree-based adaptation is considered in
+order to investigate how probabilistic constructions behave on different graph
+families.
+
+Particular attention is given to planar graphs and Erd\H{o}s--R\'enyi random
+graphs, since these graph families have different structural properties.
+
+% =====================================================================
+\part{Algorithms}
+% =====================================================================
+
+\section{Standard Randomized Algorithm}
+
+\begin{algorithm}[H]
+\caption{randomized $k$-dominating set using average degree}
+\label{alg:standard_randomized}
+
+\Input{A graph $G$, an integer $k$, and probability $p$}
+\Output{A $k$-dominating set $D$ of $G$}
+
+Initialize $A = \emptyset$\;
+
+\tcp{Random selection step}
+\ForEach{vertex $v \in V(G)$}{
+    With probability $p$, add $v$ to $A$\;
+}
+
+Initialize $B = \emptyset$\;
+
+\tcp{Static correction step}
+\ForEach{vertex $v \in V(G)\setminus A$}{
+    \If{$|N(v)\cap A| < k$}{
+        Add $v$ to $B$\;
+    }
+}
+
+Set $D = A \cup B$\;
+
+\Return $D$\;
+
+\end{algorithm}
+
+\section{Two-Stage Probabilistic Algorithm}
+
+The first modified version introduces a second probabilistic stage before the
+correction step. The first stage constructs a preliminary set $A_1$, and the
+second stage filters $A_1$ to obtain $A_2$. The correction set $B$ is then
+computed relative to the fixed set $A_2$.
+
+\begin{algorithm}[H]
+\caption{Two-stage probabilistic $k$-dominating set with static correction}
+\label{alg:two_stage_static}
+
+\Input{A graph $G$, an integer $k$, and probabilities $p_1$ and $p_2$}
+\Output{A $k$-dominating set $D$ of $G$}
+
+Initialize $A_1 = \emptyset$\;
+
+\tcp{First random selection step}
+\ForEach{vertex $v \in V(G)$}{
+    With probability $p_1$, add $v$ to $A_1$\;
+}
+
+Initialize $A_2 = \emptyset$\;
+
+\tcp{Second random filtering step}
+\ForEach{vertex $v \in A_1$}{
+    With probability $p_2$, add $v$ to $A_2$\;
+}
+
+Initialize $B = \emptyset$\;
+
+\tcp{Static correction step}
+\ForEach{vertex $v \in V(G)\setminus A_2$}{
+    \If{$|N(v)\cap A_2| < k$}{
+        Add $v$ to $B$\;
+    }
+}
+
+Set $D = A_2 \cup B$\;
+
+\Return $D$\;
+
+\end{algorithm}
+
+\section{Two-Stage Probabilistic Algorithm 2}
+
+The second modified version uses the same two-stage probabilistic selection,
+but differs in the correction step. Instead of forming a separate correction
+set, the algorithm updates $A_2$ directly as vertices are checked.
+
+\begin{algorithm}[H]
+\caption{Two-stage probabilistic $k$-dominating set 2}
+\label{alg:two_stage_sequential}
+
+\Input{A graph $G$, an integer $k$, and probabilities $p_1$ and $p_2$}
+\Output{A $k$-dominating set $D$ of $G$}
+
+Initialize $A_1 = \emptyset$\;
+
+\tcp{First random selection step}
+\ForEach{vertex $v \in V(G)$}{
+    With probability $p_1$, add $v$ to $A_1$\;
+}
+
+Initialize $A_2 = \emptyset$\;
+
+\tcp{Second random filtering step}
+\ForEach{vertex $v \in A_1$}{
+    With probability $p_2$, add $v$ to $A_2$\;
+}
+
+\tcp{Sequential correction step}
+\ForEach{vertex $v \in V(G)\setminus A_2$}{
+    \If{$|N(v)\cap A_2| < k$}{
+        Add $v$ to $A_2$\;
+    }
+}
+
+Set $D = A_2$\;
+
+\Return $D$\;
+
+\end{algorithm}
+
+\section{Greedy Algorithm}
+A greedy makes locally optimal decisions in the hope that those decisions will lead to globally
+optimal decisions. However, this does not always give the best possible result.
+\RestyleAlgo{ruled}
+\begin{algorithm}[htbp]
+\caption{Greedy $k$-dominating set}
+\label{alg:greedy_k_dominating}
+\textbf{Input:} A reachability graph $G_{R}$, positive integer $k$ and $D\subset V(G)$ \\
+\textbf{output: } A $k$-dominating set $D$ of $G_{R}$\\
+\While{$|\{v \in V(G_{R}) \setminus D : |N(v) \cap D| < k\}| > 0$}{
+    Set $U = \{v \in V(G_{R}) \setminus D : |N(v) \cap D| < k\}$\\
+    Find $u = \arg\max_{v \in V(G_{R}) \setminus D} |N(v) \cap U|$ \\
+    Set $D = D \cup \{u\}$
+}
+\end{algorithm}
+
+\section{Integer Linear Programming Model}
+The minimum $k$-dominating set problem can be formulated as a binary integer linear programming model. The objective is to minimise the number of selected facility sites while ensuring that every demand point is $k$-dominated.
+\RestyleAlgo{ruled}
+\begin{algorithm}[htbp]
+\caption{Minimum $k$-dominating set model}
+\label{alg:ilp_k_dominating}
+\textbf{Input:} Demand points $D$, facility sites $F$, coverage sets $C_i$ for each $i \in D$, and positive integer $k$\\
+\textbf{Output:} An optimal facility set $S \subseteq F$\\
+Define binary decision variables $x_j \in \{0,1\}$ for all $j \in F$\\
+Minimise:
+\[
+\sum_{j \in F} x_j
+\]
+Subject to:
+\[
+k x_i + \sum_{j \in C_i \setminus \{i\}} x_j \geq k,
+\quad \forall i \in D
+\]
+where $x_i = 0$ in the constraint whenever $i \notin F$\\
+Solve the integer linear programming model\\
+Set $S = \{j \in F : x_j = 1\}$\\
+\Return $S$
+\end{algorithm}
+
+% =====================================================================
+\part{Datasets and Computational Results}
+% =====================================================================
+
+\section{Experimental Datasets}
+
+To evaluate the algorithms empirically, several families of graphs were
+generated and stored in a common, traceable format. Each graph is saved as an
+individual graph file, accompanied by a metadata table recording its order $n$,
+size $m$, density, degree statistics (mean, minimum, maximum and variance),
+average clustering coefficient and diameter. Storing the structural parameters
+alongside every graph allows each computational result to be traced back to the
+exact instance that produced it, and allows results to be grouped by any
+structural property (for example by density).
+
+Table~\ref{tab:datasets} summarises the datasets.
+
+\begin{table}[H]
+\centering
+\caption{Summary of the generated datasets.}
+\label{tab:datasets}
+\begin{tabular}{llrrl}
+\toprule
+Dataset & Tag & $n$ & \# graphs & Density range \\
+\midrule
+Erd\H{o}s--R\'enyi        & E & 1000 & 1000 & 0.07--0.90 \\
+Configuration model       & C & 50   & 1000 & 0.05--0.55 \\
+Controlled wiring         & W & 50   & 760  & 0.18--0.52 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Erd\H{o}s--R\'enyi random graphs}
+
+The Erd\H{o}s--R\'enyi dataset consists of $1000$ graphs on $n = 1000$ vertices.
+Each graph is generated by the $G(n,p)$ model, in which every possible edge is
+included independently with probability $p$. The edge probability is varied
+across instances so that the realised densities span the range $0.07$ to $0.90$,
+and only connected graphs are retained. This family provides a broad, roughly
+homogeneous-degree baseline across a wide range of densities.
+
+\subsection{Configuration-model graphs}
+
+The configuration-model dataset consists of $1000$ graphs on $n = 50$ vertices.
+A degree sequence is drawn at random and realised using the configuration
+model; the resulting multigraph is reduced to a simple graph by merging
+parallel edges and deleting self-loops, and only connected graphs are retained.
+% NOTE: state the exact degree-generation scheme used for the stored C dataset
+% (the metadata records a degree floor and cap, i.e. degrees drawn in a
+% [floor, cap] range to obtain a variety of densities). Adjust wording to match.
+Because the degree sequence is specified directly, this family produces a wider
+spread of degree distributions than the Erd\H{o}s--R\'enyi model at comparable
+densities.
+
+\subsection{Controlled-variable experiments}
+
+To isolate the structural property that each algorithm responds to, two
+controlled datasets were constructed in which the graph parameters are
+progressively fixed.
+
+\paragraph{Fixed density, varying degree distribution.}
+The order $n$ and the density (hence the number of edges $m$) are held fixed,
+while the variance of the degree sequence is varied from low to high. This
+isolates the effect of the \emph{degree distribution} at constant size and
+density.
+
+\paragraph{Fixed degree sequence, varying wiring.}
+The order $n$, the size $m$, \emph{and} the entire degree sequence are held
+fixed, so that the only quantity free to change is the internal wiring of the
+graph, measured here by the clustering coefficient. This is achieved with
+degree-preserving double-edge swaps, which replace two edges $(u,v)$ and $(x,y)$
+by $(u,x)$ and $(v,y)$ and therefore leave every vertex degree unchanged
+\cite{MaslovSneppen2002}. For each base graph two sub-families are produced:
+\begin{itemize}
+    \item a \emph{controlled spread}, in which the clustering coefficient is
+    driven from its minimum to its maximum attainable value for that degree
+    sequence; and
+    \item a \emph{random ensemble}, obtained by uniform degree-preserving
+    rewiring, giving the natural variation in clustering at a fixed degree
+    sequence.
+\end{itemize}
+The base graphs are drawn from the Erd\H{o}s--R\'enyi and configuration-model
+datasets, filtered into narrow density bands, so that every variant can be
+traced back to the base instance it was generated from. The resulting dataset
+(tag \textsf{W}) contains $760$ graphs across four density bands.
+
+\section{Preliminary Computational Results}
+
+Preliminary experiments were conducted on Erd\H{o}s--R\'enyi random graphs and planar grid graphs.
+
+\subsection{Erd\H{o}s--R\'enyi Graph}
+
+The first experiment was performed on an Erd\H{o}s--R\'enyi graph with $n=1000$ vertices and edge probability $p$.
+% NOTE: insert the exact edge probability p used for this single-graph experiment.
+
+For this graph, the modified probabilistic algorithm gives smaller dominating sets than the standard algorithm for several intermediate values of $p_1$, particularly for $k=1$ and $k=2$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figure_2.png}
+\caption{Preliminary results for the Erd\H{o}s--R\'enyi graph.}
+\label{fig:er_results}
+\end{figure}
+
+\subsection{Planar Grid Graph}
+
+The second experiment was performed on a $4 \times 8$ planar grid graph with $32$ vertices and average degree approximately $3$.
+% NOTE: inconsistency -- the text says 4x8 (32 vertices) but Table~\ref{tab:grid_results}
+% is captioned 8x8 and its values (|D| up to ~64) match a 64-vertex grid.
+% Make the grid size consistent across the text, the table caption and the figure.
+
+\begin{table}[H]
+\centering
+\caption{Best-performing Algorithm 2 and Algorithm 3 configurations on the planar $8\times8$ grid graph.}
+\label{tab:grid_results}
+\begin{tabular}{cccccccc}
+\hline
+$k$ & Alg1 & Best $p_1$ (Alg2) & Alg2 & Imp.\ (\%) & Best $p_1$ (Alg3) & Alg3 & Alg3 Imp.\ (\%) \\ \hline
+1 & 31.82 & 0.90 & 31.85 & -0.09 & 0.60 & 26.73 & 16.00 \\
+2 & 47.06 & 0.80 & 44.92 & 4.55 & 0.40 & 37.90 & 19.46 \\
+4 & 64.00 & 0.80 & 61.03 & 4.64 & 0.70 & 58.61 & 8.42 \\
+\hline
+\end{tabular}
+\end{table}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{Figure_2.png}
+% NOTE: this figure reuses Figure_2.png (also used for the ER graph above).
+% Replace with the planar-grid figure.
+\caption{Preliminary results for the $4 \times 8$ planar grid graph.}
+\label{fig:planar_grid_results}
+\end{figure}
+
+\subsection{Initial Observation}
+
+
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

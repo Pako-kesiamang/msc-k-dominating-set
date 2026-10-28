@@ -1,0 +1,4 @@
+relationship Graphs_Runs
+	fromColumn: Runs.graph_id
+	toColumn: Graphs.graph_id
+

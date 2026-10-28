@@ -1,0 +1,49 @@
+table 'X axis (each graph)'
+	lineageTag: 9062545a-d9e1-4919-8dc6-b27e4d9b315e
+
+	column 'X axis (each graph) Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 23fb0916-284c-4007-8be3-2194443dc9d3
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+	column 'X axis (each graph) Fields'
+		dataType: string
+		isHidden
+		lineageTag: 2c9304d4-8b60-46ee-82c9-ad87c2ac095d
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'X axis (each graph) Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	column 'X axis (each graph)'
+		dataType: string
+		lineageTag: a76281d6-d0b3-4c84-90db-fb89c17063d1
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'X axis (each graph) Order'
+
+		relatedColumnDetails
+			groupByColumn: 'X axis (each graph) Fields'
+
+	partition 'X axis (each graph)' = calculated
+		mode: import
+		source =
+				{
+				    ("Density", NAMEOF('Graphs'[density (raw)]), 0),
+				    ("Average degree", NAMEOF('Graphs'[average degree (raw)]), 1),
+				    ("Degree variance", NAMEOF('Graphs'[degree variance (raw)]), 2),
+				    ("Minimum degree", NAMEOF('Graphs'[minimum degree (raw)]), 3),
+				    ("Maximum degree", NAMEOF('Graphs'[maximum degree (raw)]), 4),
+				    ("Clustering coefficient", NAMEOF('Graphs'[clustering coefficient (raw)]), 5),
+				    ("Diameter", NAMEOF('Graphs'[diameter (raw)]), 6),
+				    ("Edges m", NAMEOF('Graphs'[edges (raw)]), 7)
+				}
+

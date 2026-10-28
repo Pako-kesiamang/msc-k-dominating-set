@@ -14,9 +14,20 @@ Thumbs.db
 # Keep result figures from the experiment output folders
 !benchmark_visual_outputs/*.png
 !variance_experiment_outputs/*.png
+!results_plots/*.png
 
 # Large raw simulation outputs — regenerate by running main_simulation.py
 csv_outputs/raw_simulation_results.csv
 csv_outputs/graph_edges.csv
 csv_outputs/graph_nodes.csv
+
+# ---- Raw graph data: NOT in git (7.6 GB; copied to Google Drive separately) ----
+# The small *_metadata.csv / *_algorithm_results.csv files are kept (they live in
+# data/<Model>/ , not in data/<Model>/graphs/ , so they are NOT matched below).
+data/*/graphs/
+generated_graphs/
+all_graphs_n9/
+city_graphs/
+*.graphml
+*.edgelist
 

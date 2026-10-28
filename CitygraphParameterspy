@@ -1,0 +1,245 @@
+import os
+import networkx as nx
+import osmnx as ox
+import pandas as pd
+import matplotlib.pyplot as plt
+
+
+# Folder containing cleaned graphs
+input_folder = "cleaned_city_graphs"
+
+# Folder to save results
+output_folder = "graph_analysis"
+
+if not os.path.exists(output_folder):
+    os.makedirs(output_folder)
+
+
+# Store results for all cities
+results = []
+
+
+# Get all graph files
+files = os.listdir(input_folder)
+
+
+for file in files:
+
+    if not file.endswith(".graphml"):
+        continue
+
+
+    print("\n")
+    print("=" * 60)
+    print(file)
+    print("=" * 60)
+
+
+    # Load graph
+    graph_name = (
+        input_folder
+        + "/"
+        + file
+    )
+
+    print("\nLoading graph...")
+
+    G = ox.load_graphml(graph_name)
+
+
+    # Basic parameters
+    n = G.number_of_nodes()
+    m = G.number_of_edges()
+
+
+    # Degree information
+    degrees = [
+        degree
+        for node, degree in G.degree()
+    ]
+
+    average_degree = sum(degrees) / len(degrees)
+
+    minimum_degree = min(degrees)
+
+    maximum_degree = max(degrees)
+
+
+    # Density
+    density = nx.density(G)
+
+
+    # Connectedness
+    connected = nx.is_connected(G)
+
+    number_components = nx.number_connected_components(G)
+
+
+    # Clustering coefficient
+    print("\nCalculating clustering coefficient...")
+
+    clustering_coefficient = nx.average_clustering(G)
+
+
+    # Planarity
+    print("Checking planarity...")
+
+    planar, embedding = nx.check_planarity(G)
+
+
+    # Degree distribution
+    degree_counts = {}
+
+    for degree in degrees:
+
+        if degree not in degree_counts:
+            degree_counts[degree] = 0
+
+        degree_counts[degree] += 1
+
+
+    # Save degree distribution
+    degree_data = pd.DataFrame(
+        {
+            "degree": list(degree_counts.keys()),
+            "count": list(degree_counts.values())
+        }
+    )
+
+    city_name = file.replace(
+        "_cleaned.graphml",
+        ""
+    )
+
+    degree_file = (
+        output_folder
+        + "/"
+        + city_name
+        + "_degree_distribution.csv"
+    )
+
+    degree_data.to_csv(
+        degree_file,
+        index=False
+    )
+
+
+    # Average shortest path and diameter
+    print("\nCalculating shortest paths...")
+
+    # Work on the largest connected component
+    if connected:
+
+        H = G
+
+    else:
+
+        components = list(
+            nx.connected_components(G)
+        )
+
+        largest_component = max(
+            components,
+            key=len
+        )
+
+        H = G.subgraph(
+            largest_component
+        ).copy()
+
+
+    # Calculate exact values
+    print("Calculating average shortest path length...")
+
+    try:
+
+        average_shortest_path = (
+            nx.average_shortest_path_length(H)
+        )
+
+    except Exception:
+
+        average_shortest_path = None
+
+
+    print("Calculating diameter...")
+
+    try:
+
+        diameter = nx.diameter(H)
+
+    except Exception:
+
+        diameter = None
+
+
+    # Save results
+    results.append(
+        {
+            "city": city_name,
+            "n": n,
+            "m": m,
+            "average_degree": average_degree,
+            "minimum_degree": minimum_degree,
+            "maximum_degree": maximum_degree,
+            "density": density,
+            "connected": connected,
+            "number_components": number_components,
+            "clustering_coefficient": clustering_coefficient,
+            "planar": planar,
+            "average_shortest_path": average_shortest_path,
+            "diameter": diameter
+        }
+    )
+
+
+    # Print results
+    print("\nGraph parameters:")
+
+    print("Nodes:", n)
+    print("Edges:", m)
+    print("Average degree:", average_degree)
+    print("Minimum degree:", minimum_degree)
+    print("Maximum degree:", maximum_degree)
+    print("Density:", density)
+    print("Connected:", connected)
+    print("Components:", number_components)
+    print("Clustering coefficient:", clustering_coefficient)
+    print("Planar:", planar)
+    print("Average shortest path:", average_shortest_path)
+    print("Diameter:", diameter)
+
+
+# Create summary table
+summary = pd.DataFrame(results)
+
+
+# Sort by city
+summary = summary.sort_values(
+    "city"
+)
+
+
+# Save summary
+summary_file = (
+    output_folder
+    + "/city_graph_parameters.csv"
+)
+
+summary.to_csv(
+    summary_file,
+    index=False
+)
+
+
+print("\n")
+print("=" * 60)
+print("GRAPH ANALYSIS COMPLETE")
+print("=" * 60)
+
+print("\nSummary:")
+
+print(summary)
+
+print("\nSaved:")
+print(summary_file)

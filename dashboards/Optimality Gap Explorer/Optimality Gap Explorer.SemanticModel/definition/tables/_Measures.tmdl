@@ -1,0 +1,262 @@
+/// Home for dashboard measures.
+table _Measures
+	lineageTag: 095e7feb-edf5-42cd-b13c-f3ad7d2e30c8
+
+	measure 'Sel k' = SELECTEDVALUE('k select'[k], 2)
+		formatString: 0
+		displayFolder: Selection
+		lineageTag: 8f80cbef-c963-41a9-a8ec-7d47ddf4e218
+
+	measure 'Sel p1 key' = SELECTEDVALUE('p1 select'[p1 key], 5)
+		formatString: 0
+		isHidden
+		displayFolder: Selection
+		lineageTag: 8e0d2454-c69f-48c5-b3f7-3bd663abb7ce
+
+	measure 'Sel metric' = SELECTEDVALUE(Metric[Metric], "Gap to optimum")
+		displayFolder: Selection
+		lineageTag: 68588b80-961a-4bd7-86eb-bad1be57a84d
+
+	measure 'Sel x order' = SELECTEDVALUE('X axis'[X axis Order], 0)
+		formatString: 0
+		isHidden
+		displayFolder: Selection
+		lineageTag: d08350e0-1bc4-4172-8f91-a7db971ccd39
+
+	/// Mean of the selected metric. k and p1 come from the slicers unless that variable is on the x-axis.
+	measure Y =
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			VAR byK = ISINSCOPE(Runs[k])
+			VAR byP = ISINSCOPE(Runs[p₁])
+			VAR isSize = [Sel metric] = "Set size |D|"
+			RETURN
+			    CALCULATE(
+			        IF(isSize, AVERAGE(Runs[set size]), AVERAGE(Runs[gap])),
+			        KEEPFILTERS(FILTER(ALL(Runs[k]), byK || Runs[k] = k)),
+			        KEEPFILTERS(FILTER(ALL(Runs[p1 key]), byP || Runs[p1 key] = p))
+			    )
+		formatString: 0.00
+		displayFolder: Chart
+		lineageTag: 5b8058e3-cc6e-4b6d-8931-f20b5387bbca
+
+	measure 'Y p10' =
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			VAR byK = ISINSCOPE(Runs[k])
+			VAR byP = ISINSCOPE(Runs[p₁])
+			VAR isSize = [Sel metric] = "Set size |D|"
+			RETURN
+			    CALCULATE(
+			        PERCENTILEX.INC(Runs, IF(isSize, Runs[set size], Runs[gap]), 0.1),
+			        KEEPFILTERS(FILTER(ALL(Runs[k]), byK || Runs[k] = k)),
+			        KEEPFILTERS(FILTER(ALL(Runs[p1 key]), byP || Runs[p1 key] = p))
+			    )
+		formatString: 0.00
+		displayFolder: Chart
+		lineageTag: 8c689c4c-fe27-4388-85f6-8bb6f5b00580
+
+	measure 'Y p90' =
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			VAR byK = ISINSCOPE(Runs[k])
+			VAR byP = ISINSCOPE(Runs[p₁])
+			VAR isSize = [Sel metric] = "Set size |D|"
+			RETURN
+			    CALCULATE(
+			        PERCENTILEX.INC(Runs, IF(isSize, Runs[set size], Runs[gap]), 0.9),
+			        KEEPFILTERS(FILTER(ALL(Runs[k]), byK || Runs[k] = k)),
+			        KEEPFILTERS(FILTER(ALL(Runs[p1 key]), byP || Runs[p1 key] = p))
+			    )
+		formatString: 0.00
+		displayFolder: Chart
+		lineageTag: 1e78ab13-7934-4e8a-ae4f-04e668cfc90e
+
+	measure 'Graphs in view' =
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			VAR byK = ISINSCOPE(Runs[k])
+			VAR byP = ISINSCOPE(Runs[p₁])
+			RETURN
+			    CALCULATE(
+			        DISTINCTCOUNT(Runs[graph_id]),
+			        KEEPFILTERS(FILTER(ALL(Runs[k]), byK || Runs[k] = k)),
+			        KEEPFILTERS(FILTER(ALL(Runs[p1 key]), byP || Runs[p1 key] = p))
+			    )
+		formatString: #,0
+		displayFolder: Chart
+		lineageTag: 02b7b654-7893-4532-bbfd-d61f05c3315b
+
+	/// Per-graph value of the selected metric at the selected k and p1 (for the Each graph page).
+	measure 'Graph value' =
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			VAR isSize = [Sel metric] = "Set size |D|"
+			RETURN
+			    CALCULATE(
+			        IF(isSize, AVERAGE(Runs[set size]), AVERAGE(Runs[gap])),
+			        Runs[k] = k,
+			        Runs[p1 key] = p
+			    )
+		formatString: 0
+		displayFolder: Chart
+		lineageTag: 8cd144fd-631d-446d-a3a7-8423b00b1544
+
+	measure 'Mean gap' =
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			RETURN CALCULATE(AVERAGE(Runs[gap]), Runs[k] = k, Runs[p1 key] = p)
+		formatString: 0.00
+		displayFolder: Summary
+		lineageTag: 360db819-8390-4e6f-838b-baa40ba39bb1
+
+	measure 'Exactly optimal' =
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			RETURN CALCULATE(AVERAGE(Runs[is optimal]), Runs[k] = k, Runs[p1 key] = p)
+		formatString: 0.0%
+		displayFolder: Summary
+		lineageTag: 376ad81e-d625-469a-92eb-12ad270cd523
+
+	measure 'Within one of optimal' =
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			RETURN CALCULATE(AVERAGE(Runs[within one]), Runs[k] = k, Runs[p1 key] = p)
+		formatString: 0.0%
+		displayFolder: Summary
+		lineageTag: 4fb3f75a-5db9-4fca-8575-0d924122e7c7
+
+	measure 'Smallest set share' =
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			RETURN CALCULATE(DIVIDE(SUM(Runs[smallest share]), COUNTROWS(Runs)), Runs[k] = k, Runs[p1 key] = p)
+		formatString: 0.0%
+		displayFolder: Summary
+		lineageTag: ec38f219-87da-4474-a0bf-d887e839e4e4
+
+	measure 'Mean set size' =
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			RETURN CALCULATE(AVERAGE(Runs[set size]), Runs[k] = k, Runs[p1 key] = p)
+		formatString: 0.00
+		displayFolder: Summary
+		lineageTag: 021fc63d-0fe4-4341-8642-8906c3934f07
+
+	/// Pearson r between the x-axis property (raw values) and the selected metric, over the graphs in the chart.
+	measure 'Association r' =
+			VAR sel = [Sel x order]
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			VAR isSize = [Sel metric] = "Set size |D|"
+			VAR rowsInView =
+			    CALCULATETABLE(
+			        Runs,
+			        KEEPFILTERS(FILTER(ALL(Runs[k]), sel = 1 || Runs[k] = k)),
+			        KEEPFILTERS(FILTER(ALL(Runs[p1 key]), sel = 0 || Runs[p1 key] = p))
+			    )
+			VAR t =
+			    ADDCOLUMNS(
+			        rowsInView,
+			        "@x", SWITCH(sel,
+			            0, Runs[p₁],
+			            1, Runs[k],
+			            2, RELATED(Graphs[density (raw)]),
+			            3, RELATED(Graphs[average degree (raw)]),
+			            4, RELATED(Graphs[degree variance (raw)]),
+			            5, RELATED(Graphs[minimum degree (raw)]),
+			            6, RELATED(Graphs[maximum degree (raw)]),
+			            7, RELATED(Graphs[clustering coefficient (raw)]),
+			            8, RELATED(Graphs[diameter (raw)]),
+			            9, RELATED(Graphs[edges (raw)])),
+			        "@y", IF(isSize, Runs[set size], Runs[gap])
+			    )
+			VAR mx = AVERAGEX(t, [@x])
+			VAR my = AVERAGEX(t, [@y])
+			VAR sxy = SUMX(t, ([@x] - mx) * ([@y] - my))
+			VAR sxx = SUMX(t, ([@x] - mx) ^ 2)
+			VAR syy = SUMX(t, ([@y] - my) ^ 2)
+			RETURN
+			    IF(sxx > 0 && syy > 0, sxy / SQRT(sxx * syy))
+		formatString: +0.00;-0.00;0.00
+		displayFolder: Summary
+		lineageTag: 27727964-2055-4258-b3aa-ce1a70e5ff0e
+
+	measure 'Slice label' = "k = " & [Sel k] & "  ·  p₁ = " & FORMAT([Sel p1 key] / 10, "0.0")
+		displayFolder: Text
+		lineageTag: 43e95a11-3f5a-4a61-a465-e3e4078701a8
+
+	measure 'Chart title' =
+			VAR o = [Sel x order]
+			VAR m = IF([Sel metric] = "Set size |D|", "Dominating-set size |D|", "Gap to the ILP optimum")
+			VAR x = SWITCH(o, 0, "p₁", 1, "k", 2, "density", 3, "average degree", 4, "degree variance", 5, "minimum degree", 6, "maximum degree", 7, "clustering coefficient", 8, "diameter", 9, "edge count m")
+			VAR fixed = SWITCH(o, 0, "k = " & [Sel k], 1, "p₁ = " & FORMAT([Sel p1 key] / 10, "0.0"), "k = " & [Sel k] & ", p₁ = " & FORMAT([Sel p1 key] / 10, "0.0"))
+			RETURN m & " by " & x & "   ·   " & fixed
+		displayFolder: Text
+		lineageTag: 2e50b899-1ca4-4b93-a166-ee8e6e729017
+
+	/// Plain-language takeaway for the selected k and p1.
+	measure Reading =
+			VAR k = [Sel k]
+			VAR p = [Sel p1 key]
+			VAR modelList = VALUES(Graphs[model])
+			VAR parts =
+			    CONCATENATEX(
+			        modelList,
+			        VAR m = Graphs[model]
+			        VAR tbl =
+			            CALCULATETABLE(
+			                ADDCOLUMNS(
+			                    VALUES(Runs[algorithm]),
+			                    "@g", CALCULATE(AVERAGE(Runs[gap])),
+			                    "@o", CALCULATE(AVERAGE(Runs[is optimal]))
+			                ),
+			                Runs[model] = m,
+			                Runs[k] = k,
+			                Runs[p1 key] = p,
+			                Runs[algorithm] <> "ILP optimum"
+			            )
+			        VAR best = TOPN(1, tbl, [@g], ASC)
+			        RETURN
+			            MAXX(best, Runs[algorithm]) & " on " & m & " (mean gap " & FORMAT(MAXX(best, [@g]), "0.00") & ", exactly optimal on " & FORMAT(MAXX(best, [@o]), "0%") & " of graphs)",
+			        " and ",
+			        Graphs[model], DESC
+			    )
+			RETURN
+			    "At k = " & k & " and p₁ = " & FORMAT(p / 10, "0.0") & ", the heuristic closest to the optimum is " & parts & ". One heuristic run per graph and setting, so treat single values with care."
+		displayFolder: Text
+		lineageTag: 1ea9b25e-85a3-482f-83eb-537eb163626c
+
+	/// Raw value of the property chosen in the 'X axis (each graph)' slicer, for one graph.
+	measure 'Graph x' =
+			VAR o = SELECTEDVALUE('X axis (each graph)'[X axis (each graph) Order], 0)
+			RETURN
+			    SWITCH(o,
+			        0, AVERAGE(Graphs[density (raw)]),
+			        1, AVERAGE(Graphs[average degree (raw)]),
+			        2, AVERAGE(Graphs[degree variance (raw)]),
+			        3, AVERAGE(Graphs[minimum degree (raw)]),
+			        4, AVERAGE(Graphs[maximum degree (raw)]),
+			        5, AVERAGE(Graphs[clustering coefficient (raw)]),
+			        6, AVERAGE(Graphs[diameter (raw)]),
+			        7, AVERAGE(Graphs[edges (raw)]))
+		formatString: 0.###
+		displayFolder: Chart
+		lineageTag: 5731c4ce-6cbe-4f9f-a537-5dc66633e0f6
+
+	measure 'Scatter title' =
+			VAR o = SELECTEDVALUE('X axis (each graph)'[X axis (each graph) Order], 0)
+			VAR x = SWITCH(o, 0, "density", 1, "average degree", 2, "degree variance", 3, "minimum degree", 4, "maximum degree", 5, "clustering coefficient", 6, "diameter", 7, "edge count m")
+			VAR m = IF([Sel metric] = "Set size |D|", "Set size |D|", "Gap to the ILP optimum")
+			RETURN m & " for each graph by " & x & "   ·   k = " & [Sel k] & ", p₁ = " & FORMAT([Sel p1 key] / 10, "0.0")
+		displayFolder: Text
+		lineageTag: 73c699be-5d7f-419c-ac9b-3b89942451b1
+
+	column _
+		lineageTag: 707c2cfa-1c35-4064-aecd-1a25802c9d7f
+		isNameInferred
+		sourceColumn: [_]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW("_", BLANK())
+

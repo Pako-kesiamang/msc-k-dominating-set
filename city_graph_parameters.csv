@@ -1,0 +1,3 @@
+city,n,m,average_degree,minimum_degree,maximum_degree,density,connected,number_components,largest_component,clustering_coefficient,planar,estimated_diameter,average_shortest_path,edges_per_vertex
+Johannesburg,136868,189494,2.7690037116053423,1,7,2.0231346574450687e-05,True,1,136868,0.06978044191344597,False,185,77.15505549182784,1.3845018558026712
+Cape Town,72488,99418,2.743019534267741,1,6,3.7841537575947975e-05,True,1,72488,0.062013022845160574,False,166,57.130750203484766,1.3715097671338705

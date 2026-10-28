@@ -1,0 +1,141 @@
+/// Long format: one row per graph, k, p1 and algorithm (ILP optimum included). Built from E_algorithm_results and C_algorithm_results.
+table Runs
+	lineageTag: 8571404d-e396-4f94-9183-d672650cb744
+
+	column graph_id
+		dataType: string
+		lineageTag: 3b23c93a-1d8c-4690-9b51-0392df8f8ee2
+		summarizeBy: none
+		sourceColumn: graph_id
+
+	column model
+		dataType: string
+		lineageTag: f48d195d-256b-485e-83e1-82f88349556c
+		summarizeBy: none
+		sourceColumn: model
+
+	column k
+		dataType: int64
+		formatString: 0
+		lineageTag: d7b804d8-9f20-4bb6-8ce7-63a1985e6cb9
+		summarizeBy: none
+		sourceColumn: k
+
+	column p₁
+		dataType: double
+		formatString: 0.0
+		lineageTag: b66b32f1-1a38-4df8-b659-548cf540016d
+		summarizeBy: none
+		sourceColumn: p₁
+
+	column 'p1 key'
+		dataType: int64
+		isHidden
+		lineageTag: 83e2d8e1-a781-4333-9d8d-ed2a2e7ebd6f
+		summarizeBy: none
+		sourceColumn: p1 key
+
+	column algorithm
+		dataType: string
+		lineageTag: 2387473c-3b9b-445b-9f00-10fd81156af3
+		summarizeBy: none
+		sourceColumn: algorithm
+		sortByColumn: 'algorithm order'
+
+	column 'algorithm order'
+		dataType: int64
+		isHidden
+		lineageTag: 63c7b229-599e-426e-bd6d-771c08fd89b7
+		summarizeBy: none
+		sourceColumn: algorithm order
+
+	column series
+		dataType: string
+		lineageTag: bb2aa856-9d91-4443-920b-c01ea563f2e4
+		summarizeBy: none
+		sourceColumn: series
+
+	column 'set size'
+		dataType: int64
+		lineageTag: 0e946e9c-9976-40fb-a53f-6e4ebf11d589
+		summarizeBy: none
+		sourceColumn: set size
+
+	column 'ilp size'
+		dataType: int64
+		lineageTag: 0af5155d-0344-4eb1-abeb-8666ad6472ca
+		summarizeBy: none
+		sourceColumn: ilp size
+
+	column gap
+		dataType: int64
+		lineageTag: bc54707d-0345-47f1-98cb-db88a6bf2f14
+		summarizeBy: none
+		sourceColumn: gap
+
+	column 'is optimal'
+		dataType: int64
+		isHidden
+		lineageTag: fb5bad60-34cf-419a-86ab-79791eeb5cd0
+		summarizeBy: none
+		sourceColumn: is optimal
+
+	column 'within one'
+		dataType: int64
+		isHidden
+		lineageTag: a472996e-9f83-4c75-8e58-451387751374
+		summarizeBy: none
+		sourceColumn: within one
+
+	column 'smallest share'
+		dataType: double
+		isHidden
+		lineageTag: 5cfa3c1f-fbe3-4452-8fb4-69387a3ecffd
+		summarizeBy: none
+		sourceColumn: smallest share
+
+	column 'FJ bound'
+		dataType: double
+		lineageTag: 7a7e1bce-b66f-4a2b-8c16-af9348aa425a
+		summarizeBy: none
+		sourceColumn: FJ bound
+
+	partition Runs = m
+		mode: import
+		source =
+				let
+				    ToNum = (v) => if v = null or v = "" then null else Number.From(v, "en-US"),
+				    Prep = (src as table) =>
+				        let
+				            cols = Table.ColumnNames(src),
+				            algCols = List.Select(cols, each Text.EndsWith(_, "_D_size") and _ <> "ilp_D_size"),
+				            base = Table.SelectColumns(src, {"graph_id", "tag", "k", "p1", "ilp_D_size", "fink_jacobson_bound"} & algCols),
+				            typed = Table.TransformColumns(base, {{"p1", each Number.Round(ToNum(_), 1), type number}, {"fink_jacobson_bound", each ToNum(_), type number}} & List.Transform(algCols, (c) => {c, each ToNum(_), Int64.Type})),
+				            withMin = Table.AddColumn(typed, "__min", (r) => List.Min(Record.ToList(Record.SelectFields(r, algCols))), Int64.Type),
+				            withTies = Table.AddColumn(withMin, "__ties", (r) => List.Count(List.Select(Record.ToList(Record.SelectFields(r, algCols)), each _ = r[__min])), Int64.Type),
+				            withIlp = Table.AddColumn(withTies, "ilpoptimum_D_size", each [ilp_D_size], Int64.Type),
+				            unpiv = Table.UnpivotOtherColumns(withIlp, {"graph_id", "tag", "k", "p1", "ilp_D_size", "fink_jacobson_bound", "__min", "__ties"}, "alg_col", "D_size")
+				        in
+				            unpiv,
+				    Combined = Table.Combine({Prep(E_algorithm_results), Prep(C_algorithm_results)}),
+				    Named = Table.AddColumn(Combined, "algorithm", each
+				        let n = Text.BeforeDelimiter([alg_col], "_D_size") in
+				        if n = "ilpoptimum" then "ILP optimum"
+				        else if Text.StartsWith(n, "alg") then "Alg " & Text.Range(n, 3)
+				        else Text.Proper(Text.Replace(n, "_", " ")), type text),
+				    Ordered = Table.AddColumn(Named, "algorithm order", each
+				        if [algorithm] = "ILP optimum" then 99
+				        else if Text.StartsWith([algorithm], "Alg ") then Number.From(Text.AfterDelimiter([algorithm], "Alg "))
+				        else 50, Int64.Type),
+				    Gap = Table.AddColumn(Ordered, "gap", each [D_size] - [ilp_D_size], Int64.Type),
+				    Opt = Table.AddColumn(Gap, "is optimal", each if [gap] = 0 then 1 else 0, Int64.Type),
+				    Near = Table.AddColumn(Opt, "within one", each if [gap] <= 1 then 1 else 0, Int64.Type),
+				    Share = Table.AddColumn(Near, "smallest share", each if [algorithm] = "ILP optimum" then null else if [D_size] = [__min] then 1 / [__ties] else 0, type number),
+				    Model = Table.RenameColumns(Share, {{"tag", "model"}, {"p1", "p₁"}, {"ilp_D_size", "ilp size"}, {"fink_jacobson_bound", "FJ bound"}, {"D_size", "set size"}}),
+				    Key = Table.AddColumn(Model, "p1 key", each Number.Round([#"p₁"] * 10), Int64.Type),
+				    Series = Table.AddColumn(Key, "series", each [algorithm] & " · " & [model], type text),
+				    Clean = Table.RemoveColumns(Series, {"alg_col", "__min", "__ties"}),
+				    Typed = Table.TransformColumnTypes(Clean, {{"k", Int64.Type}, {"set size", Int64.Type}, {"ilp size", Int64.Type}})
+				in
+				    Typed
+

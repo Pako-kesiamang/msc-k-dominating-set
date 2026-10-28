@@ -1,0 +1,177 @@
+/// One row per graph with structural parameters (as numbers) and equal-count bins per model for the x-axis.
+table Graphs
+	lineageTag: 56bcfecc-6ed1-4f0e-846b-6a7327b1ee80
+
+	column graph_id
+		dataType: string
+		isKey
+		lineageTag: 7c132f69-2ec1-4511-8adb-bf6919cd5000
+		summarizeBy: none
+		sourceColumn: graph_id
+
+	column model
+		dataType: string
+		lineageTag: 0ad3a297-1f14-435b-aa96-8139d876b0a3
+		summarizeBy: none
+		sourceColumn: model
+
+	column 'model name'
+		dataType: string
+		lineageTag: e4d2a886-0fce-4bf9-a12c-004a52d9275d
+		summarizeBy: none
+		sourceColumn: model name
+
+	column Density
+		dataType: double
+		formatString: 0.000
+		lineageTag: 9f898cc0-9ab3-493c-924d-af490acc8709
+		summarizeBy: none
+		sourceColumn: Density
+
+	column 'Average degree'
+		dataType: double
+		formatString: 0.0
+		lineageTag: cd443c5d-89f6-4120-b8d7-97c49c0f32df
+		summarizeBy: none
+		sourceColumn: Average degree
+
+	column 'Degree variance'
+		dataType: double
+		formatString: 0.0
+		lineageTag: 99b4f63c-eba4-436e-9471-bde64bce3225
+		summarizeBy: none
+		sourceColumn: Degree variance
+
+	column 'Minimum degree'
+		dataType: double
+		formatString: 0.0
+		lineageTag: 032a328e-ef6e-4522-923e-0e6f9c1343ee
+		summarizeBy: none
+		sourceColumn: Minimum degree
+
+	column 'Maximum degree'
+		dataType: double
+		formatString: 0.0
+		lineageTag: 61458483-031f-41c0-97ee-73fb69415d32
+		summarizeBy: none
+		sourceColumn: Maximum degree
+
+	column 'Clustering coefficient'
+		dataType: double
+		formatString: 0.000
+		lineageTag: 56a401d0-60a1-4078-acf4-7c5df4c892bf
+		summarizeBy: none
+		sourceColumn: Clustering coefficient
+
+	column 'Edges m'
+		dataType: double
+		formatString: 0
+		lineageTag: cadd5575-f859-4c5e-8ae0-91fda7adbb10
+		summarizeBy: none
+		sourceColumn: Edges m
+
+	column Diameter
+		dataType: double
+		formatString: 0
+		lineageTag: 37215003-7fe0-49be-81c1-b219e8785e5d
+		summarizeBy: none
+		sourceColumn: Diameter
+
+	column 'density (raw)'
+		dataType: double
+		formatString: 0.000
+		lineageTag: c290206f-fbb1-419f-8aba-72edca918f8c
+		summarizeBy: none
+		sourceColumn: density (raw)
+
+	column 'average degree (raw)'
+		dataType: double
+		formatString: 0.00
+		lineageTag: f8fca0cf-d895-411a-88a8-eec61ad5727f
+		summarizeBy: none
+		sourceColumn: average degree (raw)
+
+	column 'degree variance (raw)'
+		dataType: double
+		formatString: 0.00
+		lineageTag: 0379ef65-b767-4023-9b63-50b8bd9e3ffc
+		summarizeBy: none
+		sourceColumn: degree variance (raw)
+
+	column 'minimum degree (raw)'
+		dataType: double
+		formatString: 0
+		lineageTag: eff6ea59-6aa2-484c-a713-96f9da4a35a0
+		summarizeBy: none
+		sourceColumn: minimum degree (raw)
+
+	column 'maximum degree (raw)'
+		dataType: double
+		formatString: 0
+		lineageTag: ab667fed-d346-49a4-a012-09bed8d738e9
+		summarizeBy: none
+		sourceColumn: maximum degree (raw)
+
+	column 'clustering coefficient (raw)'
+		dataType: double
+		formatString: 0.000
+		lineageTag: 8a581020-36e7-4e12-9545-6cd5580d035b
+		summarizeBy: none
+		sourceColumn: clustering coefficient (raw)
+
+	column 'edges (raw)'
+		dataType: double
+		formatString: 0
+		lineageTag: 3d654b03-aacf-4193-ac1d-ae691d755bcc
+		summarizeBy: none
+		sourceColumn: edges (raw)
+
+	column 'diameter (raw)'
+		dataType: double
+		formatString: 0
+		lineageTag: 5e07d6d9-ef2d-43f4-8107-ba7dc3273821
+		summarizeBy: none
+		sourceColumn: diameter (raw)
+
+	partition Graphs = m
+		mode: import
+		source =
+				let
+				    ToNum = (v) => if v = null or v = "" then null else Number.From(v, "en-US"),
+				    Params = {"edges", "density", "average_degree", "degree_variance", "minimum_degree", "maximum_degree", "clustering_coefficient", "diameter"},
+				    GPrep = (src as table) =>
+				        let
+				            d = Table.Distinct(Table.SelectColumns(src, {"graph_id", "tag"} & Params), {"graph_id"}),
+				            t = Table.TransformColumns(d, List.Transform(Params, (c) => {c, each ToNum(_), type number}))
+				        in
+				            t,
+				    AddBin = (t as table, col as text, newName as text) =>
+				        let
+				            n = Table.RowCount(t),
+				            B = List.Min({12, List.Max({4, Number.RoundDown(n / 10)})}),
+				            s = Table.AddIndexColumn(Table.Sort(t, {{col, Order.Ascending}, {"graph_id", Order.Ascending}}), "__i", 0, 1),
+				            b = Table.AddColumn(s, "__b", each Number.IntegerDivide([__i] * B, n)),
+				            g = Table.Group(b, {"__b"}, {{"__m", each Number.Round(List.Average(Table.Column(_, col)), 4), type number}}),
+				            j = Table.NestedJoin(b, {"__b"}, g, {"__b"}, "__g", JoinKind.LeftOuter),
+				            e = Table.ExpandTableColumn(j, "__g", {"__m"}, {newName}),
+				            r = Table.RemoveColumns(e, {"__i", "__b"})
+				        in
+				            r,
+				    Binned = (t as table) =>
+				        let
+				            a = AddBin(t, "density", "Density"),
+				            b = AddBin(a, "average_degree", "Average degree"),
+				            c = AddBin(b, "degree_variance", "Degree variance"),
+				            d = AddBin(c, "minimum_degree", "Minimum degree"),
+				            e = AddBin(d, "maximum_degree", "Maximum degree"),
+				            f = AddBin(e, "clustering_coefficient", "Clustering coefficient"),
+				            g = AddBin(f, "edges", "Edges m"),
+				            h = Table.AddColumn(g, "Diameter", each [diameter], type number)
+				        in
+				            h,
+				    Combined = Table.Combine({Binned(GPrep(E_algorithm_results)), Binned(GPrep(C_algorithm_results))}),
+				    Renamed = Table.RenameColumns(Combined, {{"tag", "model"}, {"edges", "edges (raw)"}, {"density", "density (raw)"}, {"average_degree", "average degree (raw)"}, {"degree_variance", "degree variance (raw)"}, {"minimum_degree", "minimum degree (raw)"}, {"maximum_degree", "maximum degree (raw)"}, {"clustering_coefficient", "clustering coefficient (raw)"}, {"diameter", "diameter (raw)"}}),
+				    Model = Table.AddColumn(Renamed, "model name", each if [model] = "E" then "E · Erdős–Rényi" else "C · Configuration model", type text)
+				in
+				    Model
+

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Optimality Gap Explorer"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "652ded3a-687a-4771-ad93-2ba835736ec0"
+  }
+}
